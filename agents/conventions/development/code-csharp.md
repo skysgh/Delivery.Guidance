@@ -35,6 +35,23 @@ Code adheres to:
 
 Services are stateless. Objects are stateful.
 
+### Governed constants and schema names
+
+Do not repeat governed vocabulary as magic strings or numbers. Define routes,
+permissions, configuration keys, provider identifiers, cache keys, database
+schemas, table names and field names once at their owning boundary, then
+reference the constant or typed contract everywhere else. A literal may appear
+in the defining constant, migration output, test data or an explicitly
+documented external protocol; it must not be repeated in authored consumers.
+
+Persistence names must derive from the owning LDM/module substrate or equivalent
+authoritative module identity. Schema configuration must use the persistence
+constant surface. Follow the template LDM's constants pattern: keep a value at
+the narrowest boundary that owns it, lift it when siblings or related consumers
+genuinely share it, and do not create one giant constants file or repeat
+definitions in each sibling. Tests must catch missing entity configuration,
+provider default schemas, shadow relationships and model/migration drift.
+
 Comments are part of the code's design interface. Use XML documentation and nearby
 teaching comments to explain ownership, contract constellation, invariants and
 non-obvious alternatives. Do not remove a useful comment merely because the code
@@ -512,6 +529,4 @@ ignorance of the plan rather than an informed architectural decision.
 
 Prefer the simplest design that accommodates both the current requirement and
 known directions of change.
-
-
 

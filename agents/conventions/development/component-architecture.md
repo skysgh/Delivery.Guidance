@@ -91,6 +91,48 @@ When the pattern feels restrictive, ask which uncertainty it is removing. If the
 answer is unclear, qualify the pattern with evidence. Do not discard a mature,
 repeatable boundary merely because a one-off implementation would be shorter.
 
+## Contracts as composition points
+
+Interfaces are not only for services that need mocking or provider substitution.
+They are capability contracts for any object that another part of the platform
+must understand without depending on its concrete type. A meaningful object
+contract can make the same capability available to schema extensions, mapping,
+validation, discovery, authorization, presentation and rendering.
+
+For example, an object that implements `IHasKey`, `IHasTitleAndDescription` and
+`IHasEnabled` can be handled by shared vocabulary, schema and presentation
+conventions without each consumer learning the object's concrete class. The
+contract should describe a stable meaning, not merely expose the properties that
+one current caller happens to need. Existing structural contracts and property
+vocabulary take precedence over synonyms.
+
+Use this decision order:
+
+1. Find an existing behavioural or structural contract whose meaning matches.
+2. If none exists, identify the concrete consumer that needs the capability:
+   schema, mapping, validation, discovery, policy, presentation or substitution.
+3. Add a narrow contract only when that consumer can enforce or compose a real
+   invariant.
+4. Make implementations honour the contract's preconditions, postconditions,
+   failure behaviour and security meaning.
+5. Test the contract at the boundary and let extension methods, registries,
+   mappers, validators or presenters consume the contract rather than branching
+   on concrete types.
+
+Do not put an interface on every class, create empty marker interfaces or use
+reflection to hide an unclear ownership decision. A small project may wire a
+known graph directly. A consequential modular project should prefer
+contract-based discovery for lifecycle-bearing services, registries, providers
+and other startup participants, with deterministic scope, diagnostics and
+readiness checks. Startup complexity is a reason to improve observability, not
+to reintroduce central concrete-type coupling.
+
+This is especially important when generated code or AI can produce a plausible
+implementation faster than a team can review its architectural consequences.
+Contracts turn expectations about ownership, vocabulary, schema, mapping,
+validation, rendering and substitution into constraints that code, discovery
+and tests can enforce.
+
 ## Comments are part of the design interface
 
 Code does not reliably explain its own purpose. Names and control flow show what a
