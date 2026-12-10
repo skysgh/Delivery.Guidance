@@ -534,8 +534,9 @@ An individual schema definition should then use this order:
 1. the applicable entity base extension;
 2. shared structural contract extensions the entity implements;
 3. relationship and foreign-key extensions;
-4. indexes, constraints and other policy extensions; and
-5. primitive property extensions only for genuinely residual fields.
+4. primitive property extensions only for genuinely residual fields; and
+5. entity-specific indexes, constraints and other policy extensions not already
+   implied by the steps above.
 
 Do not hand-roll equivalent ORM fluent chains in callers when the extension seam
 exists. The extension owns naming, comments, ordering, indexing, conversion and

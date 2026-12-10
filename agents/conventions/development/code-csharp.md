@@ -65,6 +65,14 @@ to state the type's purpose, ownership, contract relationships, invariants and
 failure implications. That act of explanation often exposes a confused responsibility
 or a missing separation of concerns before it becomes code and persistence.
 
+Every public type and every meaningful public member in an affected project must
+have accurate XML documentation. This applies to existing code exposed by a
+rebuild as well as code created or changed in the current task. A CS1591 result
+is therefore actionable documentation work, not background noise. Do not hide
+it with a broad `NoWarn` or warning relaxation; add the missing summary,
+parameters, returns, exceptions or remarks at the declaration and then rerun
+the normal warnings-as-errors build.
+
 Prefer clear, explicit syntax over compressed expressions, clever abbreviations or
 language tricks that make the author feel fluent while making mistakes harder to see
 at a glance. Brevity is useful only when it preserves intent. A slightly longer
@@ -140,6 +148,25 @@ do not use `Name`, `Title` and `Key` interchangeably: a key is stable lookup
 identity, a name is a domain or technical name, and a title is display wording.
 Choose a new contract or property name only when the semantic distinction is real
 and document the translation where a consumer shape must differ.
+
+## Responsibility names
+
+Name types with the semantic purpose followed by a recognized responsibility
+category where that category improves discovery:
+
+`Service`, `ApplicationService`, `Registry`, `Repository`, `Broker`, `Agent`,
+`Mediator`, `Handler`, `Command`, `Query`, `Event`, `Message`, `Factory`,
+`Builder`, `Parser`, `Evaluator`, `Compiler`, `Generator`, `Mapper`,
+`Validator`, `Coordinator`, `Controller`, `Options`, `Configuration`,
+`Projection`, `Snapshot`, `Result`.
+
+The suffix is a teaching signal, not decoration. Prefer `MappingTemplateParser`
+over an opaque `TemplateThing`, and `MappingDefinitionParserRegistry` when the
+type selects and owns versioned parsers. Use the most specific accurate
+category; do not call every class a `Service`, call a repository a service, or
+call a lookup registry a factory. When a type does not fit an established
+category, record its responsibility and the rejected familiar alternatives in
+the teaching comment before inventing a new noun.
 
 ## Project Naming 
 
@@ -278,8 +305,66 @@ Do not create a constant for a value used once where its meaning is already expl
 - Controllers do not contain domain rules, persistence logic or substantial application orchestration.
 
 ### Factories
+
 - construct objects whose creation requires rules, dependencies or several coordinated steps. 
 - Factories ensure that created objects begin in a valid state. - Do not create a factory where a straightforward constructor or static creation method is sufficient.
+
+### Builders and factories
+
+These names describe different creation patterns:
+
+- A **Factory** chooses and returns one ready-to-use object. It hides
+  implementation selection or construction rules, for example choosing a
+  registered parser/provider from configuration or a target key.
+- A **Builder** accumulates validated parts or options across several steps and
+  then produces one complex result, often an immutable object. A builder owns
+  assembly order and completeness; it does not select a provider registry or
+  perform persistence/external I/O as a hidden side effect.
+- Use a factory when the main question is **which implementation/object should
+  be created?** Use a builder when the main question is **how do these
+  validated parts combine into one complete object?** Do not call a factory a
+  builder merely because it has several constructor arguments, or a builder a
+  factory merely because it has a `Build` method.
+
+### Brokers and agents
+
+These names describe different boundary responsibilities:
+
+- A **Broker** mediates access to another provider, transport or registered
+  source. It owns routing, protocol/query semantics, provider selection and
+  boundary failure translation, but not domain rules or substantial workflow.
+- An **Agent** performs a bounded piece of work on behalf of an orchestrator or
+  external actor. It may analyse, fetch, transform, reconcile or execute a
+  task, but it does not become the registry or transport boundary merely
+  because it calls one.
+- Use a broker when the main question is **how does a caller reach the right
+  source/provider?** Use an agent when the main question is **what bounded work
+  must be performed?** An agent may use a broker; a broker should not become an
+  unbounded worker or application orchestrator.
+
+### Commands and events
+
+- A **Command** is an instruction or intent: “please perform this action.” It
+  has an owner, authorization and validation boundary, is delivered to a
+  handler/mediator, and returns success/failure or a typed result. Commands may
+  be queued, retried, made idempotent and audited.
+- An **Event** is an immutable fact: “this action already happened.” It is
+  published by its source and may have zero or many subscribers. An event is
+  not addressed to one required handler and must not be used as a disguised
+  command.
+- A successful command may produce one or more events; a failed command must
+  not publish the corresponding success event. Name commands imperatively
+  (`PublishDefinitionCommand`) and events in past tense
+  (`DefinitionPublishedEvent`); do not swap those meanings.
+
+### Mediators and handlers
+
+- A **Mediator** dispatches a command, query, notification or request to a
+  handler without the sender depending on the concrete receiver. It owns
+  dispatch/pipeline behavior, not the domain operation itself.
+- A **Handler** owns one bounded command, query, event, message or request
+  responsibility. Put reusable policy in a service/domain model rather than
+  duplicating it across handlers.
 
 ### Maps
 - they declaratively configure translation between representations, such as Mapster or AutoMapper configuration. Maps contain mapping declarations only. Maps do not perform persistence, external communication or application orchestration.

@@ -91,6 +91,45 @@ to support the primary declaration. Do not combine unrelated exported interfaces
 aliases or classes in one file; separate files make consumer contracts discoverable,
 make ownership clearer and let cleanup tooling detect drift.
 
+## Responsibility names and pattern distinctions
+
+Use the most specific accurate responsibility suffix. Names are teaching signals
+that help a developer find the next related type:
+
+`Service`, `Registry`, `Broker`, `Agent`, `Mediator`, `Handler`, `Command`,
+`Query`, `Event`, `Factory`, `Builder`, `Presenter`, `Player`, `Coordinator`,
+`Adapter`, `Resolver`, `Provider`, `Source`, `Validator` and `Result`.
+
+- A **Broker** mediates access to a registered source, transport or provider. It
+  owns query/save protocol, routing, paging and boundary failure translation;
+  it does not own screen layout or domain orchestration.
+- An **Agent** performs bounded work for an orchestrator or presenter, such as
+  shaping a supplied result or coordinating one specialized capability. It may
+  call a broker but is not a second broker or registry.
+- A **Factory** chooses or creates one ready object/adapter from policy or
+  configuration. A **Builder** accumulates validated parts/options and produces
+  one complete object or definition. A factory answers “which object?”; a
+  builder answers “how do these parts assemble?” Neither should hide network
+  writes or become an application workflow.
+- A **Command** represents an instruction to change state and is handled by one
+  command handler/mediator. An **Event** is an immutable fact that already
+  happened and may have many subscribers. Commands are imperative; events are
+  past tense. A successful command may publish an event, but an event is not a
+  disguised command.
+- A **Mediator** dispatches a command/query/notification to a handler without
+  the sender depending on the concrete receiver. A **Coordinator** owns a
+  larger user-flow sequence and delegates data access and rendering to the
+  established Broker/Presenter/Player boundaries.
+- A **Presenter** owns presentation composition; a **Player** owns rendering
+  interaction; neither fetches directly or saves. A **Resolver** chooses a
+  registered capability; a **Provider** supplies a capability or external
+  integration; a **Source** describes the registered data boundary.
+
+Do not call every class a `Service`, call a Broker an Agent, or use a Factory
+where a Builder/Resolver/Registry is the actual responsibility. When a new
+noun is unavoidable, add a short boundary comment explaining the responsibility
+and why the nearest established category does not fit.
+
 ## Sources
 
 - [TypeScript Handbook, TypeScript for JavaScript Programmers](https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html): TypeScript adds a type system to JavaScript and reports type errors during development.

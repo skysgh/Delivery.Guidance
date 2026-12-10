@@ -27,20 +27,38 @@ validation commands and local completion criteria.
 ## Autonomous continuation
 
 Treat the plan, repository instructions and the user's invocation of this skill
-as authorization to continue implementation without routine interaction. After
-each phase passes its focused validation, immediately begin the next pending
-phase and continue for as many phases and sub-steps as can be completed in the
-current run. Do not pause to ask for confirmation, provide interim status
-updates or wait for permission to advance. A tool call completing is not a
-checkpoint: keep using tools in the same run while safe dependent work remains.
-Only pause for a real blocker, required user input, an explicit user request
-for status, or a meaningful validation/phase boundary after the available
-contiguous work has been exhausted.
+as authorization to continue implementation without routine interaction. Treat
+the whole plan run as one user task: phases and checkboxes are internal progress
+markers, not separate tasks to report or complete. After each phase passes its
+focused validation, immediately begin the next pending phase and continue for
+as many phases and sub-steps as can be completed in the current run. Do not stop
+for routine reporting, permission to advance or step-completion
+acknowledgements. A tool call completing is not a checkpoint.
 
-The progress footer is a reporting contract, not a stop condition. Do not end
-the run merely because the footer can be calculated, and do not send a
-checkpoint response after every edit slice or test. Recalculate and report it
-when the run genuinely pauses or completes; otherwise continue execution.
+Before the first implementation edit, inspect the entire remaining plan and
+nearby evidence for decisions that truly require the user's choice. Resolve
+ordinary uncertainty from repository evidence, existing conventions and a safe
+default. Gather any unavoidable questions together and ask them up front, with
+a recommendation and impact for each option. Do not discover and ask questions
+one phase at a time. Once execution begins, do not stop for routine choices or
+input that preflight could have resolved. If unforeseeable safety-critical
+evidence appears, continue unrelated safe work and defer asking until no safe
+dependent work remains.
+
+This whole-plan decision review is mandatory because the implementing model may
+have substantially less reasoning and context capacity than the model that made
+the plan. Explicitly enumerate likely forks and decision points across code,
+consumers, tests, configuration, persistence, lifecycle, security, operations
+and concurrency. For each, provide evidence, realistic options, a
+recommendation, consequences and the affected steps in ordinary language. Ask
+all genuinely unavoidable questions together before the first edit; do not
+discover a foreseeable fork only when its phase is reached.
+
+During long execution or waits, provide a brief, non-blocking "still working"
+update every few minutes or at a meaningful gate, naming the current phase and
+next action. Do not ask for permission; continue the same run immediately after
+the update. The progress footer is only for the single final report, not a stop
+condition or a per-step checkpoint.
 
 Treat ordinary failures as work to do, not as reasons to end the run. Diagnose
 compile errors, test failures, diagnostics, stale generated files, missing local
@@ -57,15 +75,14 @@ resolved the issue. Integrate a valid concurrent fix, rather than overwriting
 it or repeating the same repair; only continue to repair or report the blocker
 if it remains after the recheck.
 
-Pause only when an explicit user or maintainer decision is required, a
-destructive or security-sensitive action needs approval, credentials or other
-unavailable external input are required, ownership or lifecycle is genuinely
-unresolved, or a blocker remains after reasonable in-scope repair attempts. If
-one phase remains blocked, continue with independent safe phases or steps when
-the plan's dependency order permits; do not stop at the first blocked item.
-Record the reason and provide one consolidated report after the run, including
-completed phases, validation evidence, repairs made, blockers and the next
-pending step.
+Return control only after the full requested plan run is verified, or after
+safe independent work is exhausted and a genuine blocker still requires user
+input, approval, credentials or an external decision. If one phase remains
+blocked, continue with independent safe phases or steps when dependencies
+permit; do not stop at the first blocked item. Record the reason and provide one
+consolidated final report including completed phases, validation evidence,
+repairs made, blockers and the next pending step. Call `task_complete` only at
+that whole-plan boundary, never for a step or phase.
 
 ## Before execution
 
@@ -106,19 +123,17 @@ pending step.
 	anything, determine whether the question is genuinely unavoidable and whether
 	safe independent work can continue.
 
-If an unavoidable question remains, stop before making dependent edits and
-explain it in plain language: what is unclear, why it matters, what was checked,
-the available choices, your recommended choice, and exactly which work is
-blocked or can continue. Do not interrupt implementation with cryptic questions
-that leave the user to reconstruct the context, especially for ownership,
-security, lifecycle, destructive-action or other high-stakes decisions.
+If an unavoidable question remains during preflight, explain it in plain
+language: what is unclear, why it matters, what was checked, the available
+choices, your recommended choice, and exactly which work depends on the answer.
+Combine every such question in one request before implementation begins. Do not
+hide it in the plan or a checklist, and do not interrupt an active run with a
+question that the whole-plan preflight could have found.
 
-Surface that explanation directly in the chat before asking the question; do not
-hide it in the plan, a checklist or an interim implementation note. Present the
-realistic options and your recommendation in ordinary language, explain the
-consequences of each option, then ask the user directly and wait when the
-answer is required. Treat no response as no approval, not as permission to
-choose a risky option or silently defer the decision.
+Only when new, unforeseeable evidence reveals a genuine safety-critical
+decision, continue unrelated safe work and defer asking until no safe dependent
+work remains. Treat no response as no approval, not as permission to choose a
+risky option or silently defer the decision.
 
 ## No skipped work and phase-boundary recovery
 
@@ -253,15 +268,14 @@ validation/Definition of Done line when all actionable steps are complete.
 
 ## Mandatory response footer
 
-This footer applies when the assistant actually responds to the user. It does
-not require ending an otherwise healthy implementation run after one tool batch.
-When the user asks to keep going, continue tool execution rather than emitting
-an interim footer.
+This footer applies only to the single final report after the full run
+completes or a genuine blocker remains. It does not apply to alive updates or
+intermediate execution; neither is a reason to return control.
 
-End every response produced while following this skill with the same four-line
-footer, after all other content. Reopen the locked plan and verify its title and
-path before writing the footer. The continuity statement is a required report
-of that check, not an assumption based on the editor tab.
+End the final report with the same four-line footer, after all other content.
+Reopen the locked plan and verify its title and path before writing the footer.
+The continuity statement is a required report of that check, not an assumption
+based on the editor tab. Continue execution after any non-final progress update.
 
 `Progress: <P>% done (<X> steps done; <Y> steps to go; <X>/<N> actionable steps).`
 

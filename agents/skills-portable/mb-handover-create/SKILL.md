@@ -1,6 +1,6 @@
 ---
 name: mb-handover-create
-description: "Create a detailed MachineBrains continuation handover from an architecture discussion and implementation plan. Use for handover documents, session continuation, implementation status transfer, previous discussion links, next-step instructions, and opening the saved handover in the VS Code editor."
+description: "Assess whether a conversation's context is burdening progress and, when warranted, create a self-contained handover that lets a less capable model continue the main implementation plan without losing bounded side work."
 argument-hint: '[handover topic, discussion path, or implementation plan path]'
 user-invocable: true
 ---
@@ -19,17 +19,43 @@ is unavailable; do not stop with a chat-only summary.
 
 ## When to use
 
-Use this skill when work spans an architecture discussion and an implementation
-plan, contains multiple completed or partial phases, has runtime/build/browser
-evidence, or must be continued across sessions. Do not use it for a short status
-reply, a code review, release notes or a new implementation plan.
+Use this skill when a conversation may be too context-heavy to continue
+reliably, or when a detailed continuation handover is explicitly requested.
+Do not use it for a short status reply, a code review, release notes or a new
+implementation plan.
+
+## Context-transfer decision
+
+Before creating a document, decide whether the conversation's context is both
+materially large and interfering with progress or reliable continuation. Look
+for evidence in the conversation, such as repeated recaps, growing difficulty
+tracking decisions or open work, substantial parallel workstreams, or the user
+reporting that progress has slowed. A long prompt, repository instructions or
+technical subject matter alone do not prove that the conversation is slowing
+progress.
+
+State a clear **handover warranted** or **handover not warranted** verdict and
+briefly name the evidence. Do not claim measured slowdown or context exhaustion
+unless it was actually observed. If a handover is not warranted, do not create a
+file; explain the verdict in the response. A direct, explicit request to create
+a handover overrides this no-file outcome, but still record the assessment and
+its limits in the document.
+
+When a handover is warranted or explicitly requested, write for a new chat with
+a less capable model: make it independently understandable, spell out terms
+and decisions, use short numbered actions, and never rely on phrases such as
+"as discussed" or "continue where we left off". Separate verified facts,
+assumptions and unknowns. Do not reproduce the whole conversation.
 
 ## Inputs and discovery
 
 1. Accept explicit discussion path(s), implementation-plan path, topic, output
    path and editor preference when supplied.
-2. Otherwise resolve the active implementation plan from the conversation/editor
-   context or the repository's canonical plan directory.
+2. Otherwise resolve the primary implementation plan from the conversation
+   and its explicitly linked project plan. Do not choose a plan merely because
+   it is open in the editor. If no saved plan exists, say so and derive a
+   clearly labelled working plan from the conversation; do not present it as an
+   approved or saved plan.
 3. Follow the plan's related-discussion links to find the authoritative current
    discussion paper. Do not guess between similarly named papers.
 4. Resolve **previous discussion papers** from:
@@ -41,10 +67,20 @@ reply, a code review, release notes or a new implementation plan.
    relevant predecessor papers. Do not copy whole documents into the handover.
 6. Inspect every relevant Git boundary. Preserve dirty and untracked work; never
    reset, clean, checkout, commit or push as part of this skill.
+7. Identify any side implementation plan or bounded task currently being
+   finished alongside the primary plan. Record its exact scope, status, next
+   action, completion gate and the explicit point at which work must return to
+   the primary plan. If there is no side work, say so. Do not assume a side task
+   is the new primary objective or silently abandon the main plan.
 
 Before writing, establish these facts:
 
 - date, branch and repository;
+- evidence and verdict for the context-transfer decision;
+- the primary plan's exact identity, status, next step and completion gate, or
+  an explicit statement that no saved plan was found;
+- side-plan scope, status and return trigger, or an explicit statement that
+  there is no side plan;
 - completed work supported by evidence;
 - partial and open work;
 - deliberate deferrals and unresolved decisions;
@@ -59,27 +95,40 @@ using its filename convention. Unless a wrapper says otherwise, use a stable
 ASCII filename such as `HANDOVER-YYYY-MM-DD-<short-topic>.md`.
 
 The handover must contain these sections, in this order or an equally clear
-structure:
+structure. State when a category does not apply instead of omitting it or
+guessing:
 
-1. **Start Here**: purpose, date, repository, stop-gate status and first actions.
-2. **Authoritative References**: current discussion, current plan and relevant
-   predecessor papers, with labelled relative Markdown links.
-3. **Current Outcome and Acceptance Target**: the user-visible or operational
+1. **Context Assessment**: warranted/not warranted, observed evidence and
+   limitations; record an explicit-request override if applicable.
+2. **Start Here**: purpose, date, repository, stop-gate status and first actions.
+3. **Authoritative References**: current discussion, saved plan and relevant
+   predecessors, or an explicit statement that none were found.
+4. **Primary Implementation Plan**: exact saved-plan identity and current
+   position, ordered next actions and completion gate. If no saved plan exists,
+   provide the clearly labelled conversation-derived working plan and do not
+   imply it was approved or persisted elsewhere.
+5. **Side Plans and Return to Main**: each side task's bounded scope, status,
+   next action, validation/stop gate and exact return trigger for the primary
+   plan; state "none" when there is no side work.
+6. **Current Outcome and Acceptance Target**: the user-visible or operational
    result and its real completion gate.
-4. **Architecture and Ownership**: LDM/domain/project boundaries, contracts,
+7. **Architecture and Ownership**: LDM/domain/project boundaries, contracts,
    mappings, persistence, security, lifecycle and the alternatives rejected.
-5. **Progress Ledger**: separate completed/evidenced, partial, open and deferred
+8. **Progress Ledger**: separate completed/evidenced, partial, open and deferred
    work. Never convert a plan description or compile result into runtime proof.
-6. **Implementation Inventory**: concrete files, symbols, projects, assets,
+9. **Implementation Inventory**: concrete files, symbols, projects, assets,
    migrations, seeders, tests and nested-repository ownership.
-7. **Exact Next Steps**: numbered steps with anchor, ownership question, smallest
-   edit/investigation, focused validation and stop condition.
-8. **Validation and Operations**: real commands, runtime prerequisites, safe
-   migration/startup procedures, browser routes and known infrastructure gaps.
-9. **Do Not Do Next**: tempting actions that would violate ownership, security,
-   persistence or replacement boundaries.
-10. **Continuation Prompt**: a short copyable prompt naming the handover, plan,
-    discussion papers and next focused stop gate.
+10. **Exact Next Steps**: numbered steps with anchor, owner, smallest
+    edit/investigation, focused validation and stop condition. Make ordering and
+    dependencies explicit, including when to return from side work to the main
+    plan.
+11. **Validation and Operations**: real commands, runtime prerequisites, safe
+    migration/startup procedures, browser routes and known infrastructure gaps.
+12. **Do Not Do Next**: tempting actions that would violate ownership, security,
+    persistence or replacement boundaries.
+13. **Continuation Prompt**: a short copyable prompt naming the handover,
+    primary plan, side-plan return trigger, references and next focused stop
+    gate.
 
 ### Required ending inside the handover
 
@@ -87,22 +136,24 @@ The final section of the saved handover must contain a **Document Links** block
 with clickable labelled links to:
 
 - the handover document itself;
-- the current implementation plan; and
+- the current implementation plan, if one exists; and
 - every materially relevant current or previous discussion paper identified by
-  the discovery step.
+  the discovery step, if one exists.
 
 Use workspace-relative Markdown links. Do not use `file://`, `vscode://`, raw
 filesystem paths, or links to secrets. The self-link may use the handover's
-workspace-relative path from its documentation location.
+workspace-relative path from its documentation location. If no saved plan or
+discussion papers exist, say so in the block rather than inventing links.
 
 ## Final response and editor opening
 
 After saving and validating the handover, the skill's final response must contain
-clickable labelled links to the same three categories:
+clickable labelled links to the same available categories:
 
 - **Handover**: the saved handover document;
-- **Implementation plan**: the current plan;
-- **Discussion papers**: the current paper and relevant previous papers.
+- **Implementation plan**: the current plan, or state that no saved plan exists;
+- **Discussion papers**: the current paper and relevant previous papers, or
+  state that none were found.
 
 If the environment exposes a VS Code command or editor-opening tool, open the
 saved handover in the editor after validation. Prefer the workspace-aware editor

@@ -118,7 +118,10 @@ existing plans, current implementation evidence, consumers, tests, configuration
 operational constraints and likely cross-thread changes deeply enough to expose
 decisions that would otherwise interrupt implementation. Resolve ordinary
 questions through evidence and a safe default where possible. Do not defer
-investigation merely because implementation has not started.
+investigation merely because implementation has not started. Treat plan creation
+as the implementation preflight: collect every unavoidable user decision into
+one early, consolidated question set before execution begins; do not ask
+discoverable questions one phase at a time later.
 
 If a question genuinely cannot be resolved safely, surface it before presenting
 the plan as ready. Explain in plain language what is unclear, why it matters,
@@ -127,15 +130,27 @@ State exactly what work is blocked, what can proceed safely, and what answer is
 needed. Do not use cryptic shorthand, vague "please clarify" prompts or discover
 high-stakes ownership, security, lifecycle or destructive-action questions
 halfway through execution when reasonable upfront analysis could have exposed
-them.
+them. Gather the questions in one request before implementation starts.
 
 The unresolved questions and their explanations must be surfaced directly in
 the chat before the plan is presented or buried in a saved plan for the user to
 find. For each question, explain it for a non-specialist: describe the concrete
 choice in ordinary words, list the realistic options, recommend one, explain why,
-and say what changes depending on the answer. Then ask the question directly
-and wait for the answer when the decision is required. Do not treat silence,
-the user's failure to open the plan, or an unchecked plan note as consent.
+and say what changes depending on the answer. Ask all such questions together
+before saving a plan that depends on their answers. Do not treat silence, the
+user's failure to open the plan, or an unchecked plan note as consent. Once
+execution begins, do not stop for routine choices or questions the preflight
+could resolve.
+
+This is a MUST condition because the implementing model may have substantially
+less reasoning and context capacity than the model creating the plan. Before
+the plan is ready, investigate likely forks across code, consumers, tests,
+configuration, persistence, lifecycle, security, operations and concurrent
+work. For every fork, document the concrete choice, evidence, realistic
+options, recommendation, consequences and affected work in ordinary language.
+Ask the user all genuinely unavoidable questions together before saving a plan;
+record safe defaults when no question remains. Do not leave a foreseeable
+decision for a later phase.
 
 ## Organise for parallel progress
 
@@ -184,6 +199,20 @@ This keeps build time for evidence that cannot be obtained more cheaply.
 Every executable plan must explicitly instruct its implementing agent to move
 directly from each passing phase or step to the next pending phase or step and
 to continue for as many phases and sub-steps as the current run can complete.
+Treat the whole plan as one user task; checkboxes and phases are internal
+progress markers, not separate tasks to report or complete. Do not stop for
+routine status reporting, permission to advance, or step-completion
+acknowledgements. Before the first edit, review the entire remaining plan for
+user decisions and ask all genuinely necessary questions together. Once
+execution starts, resolve ordinary uncertainty from evidence and safe defaults.
+If new safety-critical evidence appears, continue unrelated safe work and ask
+only when no safe dependent work remains.
+
+During long execution or waits, require brief, non-blocking "still working"
+updates every few minutes or at meaningful gates, naming the current phase and
+next action. These updates are not checkpoints or completion signals: continue
+the same run immediately without requesting permission.
+
 The plan must say that ordinary compile errors, test failures, diagnostics,
 stale generated files, missing local registration, configuration mistakes and
 cross-thread inconsistencies are repair work when the agent can fix them safely
@@ -197,7 +226,9 @@ destructive or security-sensitive action, unavailable credentials or external
 input, or a blocker that remains after reasonable in-scope repair attempts may
 stop execution. Require the agent to continue independent safe work when plan
 dependencies permit and to record repairs and genuine blockers in its final
-report.
+report. Do not call `task_complete` or return control between steps or phases;
+do so only once the full requested plan run is verified or a genuine blocker
+remains after safe work is exhausted.
 
 ## Never skip planned work
 
@@ -256,8 +287,11 @@ recalculate progress and line numbers. Use the earliest pending actionable step
 as the current position; if none remain, use the final validation or Definition
 of Done line. The line number must come from the saved plan after this audit.
 
-End every response in this workflow with these four lines, recalculated from
-the audited saved plan and verified saved path:
+For a plan-only request, end the single final response with these four lines,
+recalculated from the audited saved plan and verified saved path. For a
+plan-and-implementation request, do not report or emit this footer after saving
+the plan; continue execution and include the audited footer only in the final
+response after the whole plan run:
 
 `Progress: <P>% done (<X> steps done; <Y> steps to go; <X>/<N> actionable steps).`
 
@@ -279,3 +313,10 @@ The plan link must use the absolute filesystem path, with forward slashes in the
 Markdown target so VS Code can open it. Include the `#L<N>` line fragment for the
 current position when reporting it; the separate linked current-position line
 must identify the first pending actionable step or final completion gate.
+
+If the user asked only to create a plan, save and report that deliverable once.
+If the request also asks to implement the planned work, immediately continue
+into the saved plan in the same run after saving it. Do not return control,
+request another confirmation, or call `task_complete` between plan creation and
+its requested execution. Progress updates during execution must not include the
+final response footer.

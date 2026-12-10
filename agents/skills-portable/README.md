@@ -66,3 +66,13 @@ precedence here; the copy exists for export and comparison.
 
 The empty historical skill directories are not copied because they contain no
 `SKILL.md` and are not invokable skills.
+
+## Library-only skills
+
+These were written here and have no BASE source, so they have no ledger row.
+
+| Skill | Purpose |
+|---|---|
+| [`mb-browser-connect`](mb-browser-connect/SKILL.md) | Connect a chat thread to a browser, preferring Google Chrome, then report it |
+| [`mb-browser-status`](mb-browser-status/SKILL.md) | Report the browser, tab group name and colour belonging to the chat thread |
+| [`mb-dev-tunnel-summary`](mb-dev-tunnel-summary/SKILL.md) | Report whether a dev tunnel is running, publicly accessible, and at what URL |
